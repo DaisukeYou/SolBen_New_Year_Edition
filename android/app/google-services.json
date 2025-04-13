@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "559700442485",
+    "project_id": "solben-8ce89",
+    "storage_bucket": "solben-8ce89.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559700442485:android:7fbca63c7689802cab673c",
+        "android_client_info": {
+          "package_name": "com.example.solben_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDElLEqpmwl3AuN0Y2zd-4wF9jeUuqwiyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
