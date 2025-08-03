@@ -1,16 +1,119 @@
-# solben_app
+# SolBen App - トイレ検索アプリ
 
-A new Flutter project.
+大阪駅周辺のトイレを検索・登録できるFlutterアプリケーションです。
 
-## Getting Started
+## 🚀 機能概要
 
-This project is a starting point for a Flutter application.
+### ✅ 実装済み機能
+- **🗺️ 地図表示機能**
+  - Google Maps統合
+  - 大阪駅を初期位置に設定
+  - トイレマーカー表示
+  - マーカータップで詳細表示
 
-A few resources to get you started if this is your first Flutter project:
+- **📝 トイレ登録機能**
+  - 位置情報取得
+  - 様式、清潔度、設備情報の入力
+  - Firestoreへのデータ保存
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- **🔍 検索機能**
+  - 様式フィルター（和式・洋式・両方）
+  - 清潔度レンジ（1-10）
+  - 設備フィルター（ウォシュレット、ベビーベッド、暖房便座）
+  - 距離フィルター（最大5km）
+  - 検索結果の地図ハイライト表示
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **⚙️ 設定画面**
+  - デフォルト設定の保存
+  - 通知設定
+  - 位置情報精度設定
+  - アプリ情報表示
+
+- **🧭 ナビゲーション**
+  - ボトムナビゲーションバー
+  - 3つの主要画面（地図、検索、設定）
+
+- **🔥 Firebase統合**
+  - Firestoreデータベース
+  - セキュリティルール設定
+  - リアルタイムデータ同期
+
+### 🔄 現在作業中
+- **検索条件の永続化**（セッション間保持）
+
+### 📋 次のタスク
+- [ ] UIデザインの改善（配色・ボタン・全体の見た目）
+- [ ] パフォーマンス最適化
+- [ ] エラーハンドリングの強化
+- [ ] ユニットテストの追加
+
+## 🛠️ セットアップ
+
+### 前提条件
+- Flutter SDK (^3.7.2)
+- Dart SDK
+- iOS Simulator または Android Emulator
+- Firebase プロジェクト
+
+### インストール手順
+
+1. **リポジトリのクローン**
+```bash
+git clone [repository-url]
+cd solben_app
+```
+
+2. **依存関係のインストール**
+```bash
+flutter pub get
+```
+
+3. **Firebase設定**
+   - `firebase_options.dart` が正しく設定されていることを確認
+   - Firestoreセキュリティルールを設定
+
+4. **アプリの実行**
+```bash
+flutter run
+```
+
+## 📱 アプリ構成
+
+```
+lib/
+├── main.dart                 # メインアプリケーション
+├── firebase_options.dart     # Firebase設定
+└── screens/
+    ├── registration_screen.dart  # トイレ登録画面
+    ├── search_screen.dart        # 検索画面
+    └── settings_screen.dart      # 設定画面
+```
+
+## 🔧 使用技術
+
+- **フレームワーク**: Flutter
+- **データベース**: Firebase Firestore
+- **地図**: Google Maps for Flutter
+- **位置情報**: Geolocator
+- **ローカルストレージ**: SharedPreferences
+
+## 📊 開発進捗
+
+### 最新の更新 (2024年)
+- 検索機能の実装完了
+- 設定画面の実装完了
+- ナビゲーション機能の実装完了
+- マーカーアニメーション機能の追加
+
+### 今後の予定
+- UI/UXの改善
+- パフォーマンス最適化
+- 追加機能の実装
+
+## 🤝 貢献
+
+このプロジェクトへの貢献を歓迎します。プルリクエストやイシューの報告をお気軽にお願いします。
+
+## 📄 ライセンス
+
+このプロジェクトはMITライセンスの下で公開されています。
