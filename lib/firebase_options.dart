@@ -65,5 +65,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'solben-8ce89.firebasestorage.app',
     iosBundleId: 'com.example.solbenApp',
   );
-
 }

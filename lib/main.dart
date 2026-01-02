@@ -8,6 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart'; // cloud_firestoreパッ�
 import 'dart:async'; // Futureのために追加 (念のため)
 import 'package:solben_app/screens/registration_screen.dart';
 import 'package:geolocator/geolocator.dart'; // 位置情報取得用
+import 'package:solben_app/screens/facility_detail_sheet.dart'; // 施設詳細BottomSheet
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -124,14 +125,18 @@ class _MapWidgetState extends State<MapWidget> {
 
           print('### マーカー作成: $lat, $lng');
 
+          final markerId = MarkerId(doc.id);
           final marker = Marker(
-            markerId: MarkerId(doc.id),
+            markerId: markerId,
             position: position,
             infoWindow: InfoWindow(
               title: '様式: $style',
               snippet: '清潔度: $cleanliness',
             ),
             onTap: () {
+              // InfoWindowを表示
+              mapController.showMarkerInfoWindow(markerId);
+              // 詳細ダイアログも表示
               _showToiletDetails(doc.id, data);
             },
           );
@@ -258,10 +263,6 @@ class _MapWidgetState extends State<MapWidget> {
 
         if (distance <= radiusInMeters) {
           print('### 範囲内マーカー: ${marker.markerId.value}');
-          // 距離に応じて色を変更（近いほど赤に近い）
-          final normalizedDistance = distance / radiusInMeters;
-          final color =
-              Color.lerp(Colors.red, Colors.orange, normalizedDistance)!;
 
           final highlightedMarker = Marker(
             markerId: marker.markerId,
@@ -432,38 +433,84 @@ class _MapWidgetState extends State<MapWidget> {
   }
 
   // マーカータップ時にトイレの詳細情報を表示するメソッド
-  void _showToiletDetails(String docId, Map<String, dynamic> data) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('トイレ詳細情報'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('ID: $docId'),
-              Text('様式: ${data['style'] ?? '不明'}'),
-              Text('清潔度: ${data['cleanliness']?.toString() ?? '不明'}'),
-              if (data['facilities'] != null) ...[
-                const SizedBox(height: 8),
-                const Text('設備:'),
-                ...(data['facilities'] as Map<String, dynamic>).entries.map(
-                  (entry) =>
-                      Text('  ${entry.key}: ${entry.value ? 'あり' : 'なし'}'),
-                ),
+  Future<void> _showToiletDetails(
+    String docId,
+    Map<String, dynamic> data,
+  ) async {
+    // 施設IDがある場合は施設情報を取得してBottomSheetを表示
+    final facilityId = data['facilityId'] as String?;
+    if (facilityId != null) {
+      try {
+        final facilityDoc =
+            await FirebaseFirestore.instance
+                .collection('facilities')
+                .doc(facilityId)
+                .get();
+
+        if (facilityDoc.exists) {
+          final facilityData = facilityDoc.data()!;
+          final facilityName = facilityData['name'] as String?;
+          final entranceLatLng = facilityData['entranceLatLng'] as GeoPoint?;
+          final floors =
+              (facilityData['floors'] as List<dynamic>?)
+                  ?.map((e) => e.toString())
+                  .toList();
+
+          if (context.mounted) {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              builder:
+                  (context) => FacilityDetailSheet(
+                    facilityId: facilityId,
+                    facilityName: facilityName,
+                    entranceLatLng: entranceLatLng,
+                    floors: floors,
+                  ),
+            );
+          }
+          return;
+        }
+      } catch (e) {
+        print('### 施設情報取得エラー: $e');
+        // エラー時は既存のAlertDialogを表示
+      }
+    }
+
+    // 施設情報がない場合は既存のAlertDialogを表示（後方互換）
+    if (context.mounted) {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('トイレ詳細情報'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ID: $docId'),
+                Text('様式: ${data['style'] ?? '不明'}'),
+                Text('清潔度: ${data['cleanliness']?.toString() ?? '不明'}'),
+                if (data['facilities'] != null) ...[
+                  const SizedBox(height: 8),
+                  const Text('設備:'),
+                  ...(data['facilities'] as Map<String, dynamic>).entries.map(
+                    (entry) =>
+                        Text('  ${entry.key}: ${entry.value ? 'あり' : 'なし'}'),
+                  ),
+                ],
               ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('閉じる'),
             ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('閉じる'),
+              ),
+            ],
+          );
+        },
+      );
+    }
   }
 
   // マップが作成されたときに呼ばれる
@@ -471,7 +518,7 @@ class _MapWidgetState extends State<MapWidget> {
     mapController = controller;
 
     // 初期表示位置を設定
-    Future.delayed(const Duration(milliseconds: 500), () {
+    Future.delayed(const Duration(milliseconds: 500), () async {
       if (mounted) {
         if (widget.initialPosition != null) {
           // 検索結果から移動する場合
@@ -482,14 +529,29 @@ class _MapWidgetState extends State<MapWidget> {
             '### カメラを検索結果位置に移動しました: ${widget.initialPosition!.latitude}, ${widget.initialPosition!.longitude}',
           );
         } else {
-          // 通常の大阪駅表示
-          mapController.moveCamera(
-            CameraUpdate.newLatLngZoom(
-              const LatLng(34.702485, 135.495951),
-              15.0,
-            ),
-          );
-          print('### カメラを大阪駅に移動しました: 34.702485, 135.495951');
+          // 位置情報を取得して現在地に移動、取得できなければ大阪駅をデフォルト
+          await _getCurrentLocation();
+          if (_currentPosition != null) {
+            // 現在地に移動
+            mapController.moveCamera(
+              CameraUpdate.newLatLngZoom(
+                LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+                15.0,
+              ),
+            );
+            print(
+              '### カメラを現在地に移動しました: ${_currentPosition!.latitude}, ${_currentPosition!.longitude}',
+            );
+          } else {
+            // 位置情報が取得できない場合は大阪駅をデフォルト
+            mapController.moveCamera(
+              CameraUpdate.newLatLngZoom(
+                const LatLng(34.702485, 135.495951),
+                15.0,
+              ),
+            );
+            print('### カメラを大阪駅に移動しました: 34.702485, 135.495951');
+          }
         }
       }
     });
@@ -497,8 +559,8 @@ class _MapWidgetState extends State<MapWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // 初期表示位置（一旦サンフランシスコに設定し、onMapCreatedで大阪駅に移動）
-    const LatLng center = LatLng(37.785834, -122.406417); // サンフランシスコ
+    // 初期表示位置（大阪駅/梅田周辺）
+    const LatLng osakaStation = LatLng(34.702485, 135.495951); // 大阪駅
     return _isLoading
         ? const Center(child: CircularProgressIndicator())
         : Stack(
@@ -506,7 +568,7 @@ class _MapWidgetState extends State<MapWidget> {
             GoogleMap(
               onMapCreated: _onMapCreated,
               initialCameraPosition: const CameraPosition(
-                target: center,
+                target: osakaStation,
                 zoom: 15.0,
               ),
               markers: _markers,
@@ -650,7 +712,13 @@ class _MainScreenState extends State<MainScreen> {
       highlightMarkerIds: _searchResultMarkerIds,
       onClearSearchResults: _clearSearchResults,
     ), // 地図表示ウィジェット（動的に更新）
-    SearchScreen(onSearchResult: _handleSearchResult), // 検索画面
+    SearchScreen(
+      onSearchResult: _handleSearchResult,
+      initialSelectedStyle: _savedSelectedStyle,
+      initialCleanlinessRange: _savedCleanlinessRange,
+      initialFacilities: _savedFacilities,
+      initialMaxDistance: _savedMaxDistance,
+    ), // 検索画面
     SettingsScreen(), // 設定画面
   ];
 

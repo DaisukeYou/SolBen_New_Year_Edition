@@ -46,6 +46,19 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _isSearching = false;
 
   @override
+  void initState() {
+    super.initState();
+    // 初期条件を設定（親から渡された値があれば使用、なければデフォルト値）
+    _selectedStyle = widget.initialSelectedStyle ?? 'all';
+    _cleanlinessRange =
+        widget.initialCleanlinessRange ?? const RangeValues(1.0, 10.0);
+    _facilities =
+        widget.initialFacilities ??
+        {'washlet': false, 'baby_bed': false, 'heated_seat': false};
+    _maxDistance = widget.initialMaxDistance ?? 5.0;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -236,28 +249,26 @@ class _SearchScreenState extends State<SearchScreen> {
     });
 
     try {
+      // クエリを単純化してインデックスエラーを回避
       Query query = FirebaseFirestore.instance.collection('toilets');
 
-      // 様式で絞り込み
+      // 様式で絞り込み（単一のwhere句のみ使用）
       if (_selectedStyle != 'all') {
         query = query.where('style', isEqualTo: _selectedStyle);
       }
-
-      // 清潔度で絞り込み
-      query = query.where(
-        'cleanliness',
-        isGreaterThanOrEqualTo: _cleanlinessRange.start,
-      );
-      query = query.where(
-        'cleanliness',
-        isLessThanOrEqualTo: _cleanlinessRange.end,
-      );
 
       final snapshot = await query.get();
       final List<String> matchingMarkerIds = [];
 
       for (var doc in snapshot.docs) {
         final data = doc.data() as Map<String, dynamic>;
+
+        // 清潔度で絞り込み（クライアントサイドでフィルタリング）
+        final cleanliness = data['cleanliness'] as double? ?? 0.0;
+        if (cleanliness < _cleanlinessRange.start ||
+            cleanliness > _cleanlinessRange.end) {
+          continue;
+        }
 
         // 設備で絞り込み
         bool matchesFacilities = true;
@@ -288,7 +299,13 @@ class _SearchScreenState extends State<SearchScreen> {
       if (matchingMarkerIds.isNotEmpty) {
         // コールバックがある場合は親に結果を渡す
         if (widget.onSearchResult != null) {
-          widget.onSearchResult!(matchingMarkerIds);
+          widget.onSearchResult!(
+            matchingMarkerIds,
+            selectedStyle: _selectedStyle,
+            cleanlinessRange: _cleanlinessRange,
+            facilities: _facilities,
+            maxDistance: _maxDistance,
+          );
         } else {
           // コールバックがない場合は従来通り新しい画面で表示
           Navigator.push(

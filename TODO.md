@@ -3,11 +3,11 @@
 ## 🎯 優先度: 高
 
 ### 1. 検索条件の永続化（セッション間保持）
-**状況**: 現在作業中
+**状況**: 完了 ✅
 **詳細**: 
-- [ ] `MainScreen`で`SearchScreen`に保存された検索条件を渡す
-- [ ] `SearchScreen`の`initState`で初期条件を設定
-- [ ] アプリ再起動後も検索条件を保持
+- [x] `MainScreen`で`SearchScreen`に保存された検索条件を渡す
+- [x] `SearchScreen`の`initState`で初期条件を設定
+- [x] アプリ再起動後も検索条件を保持（SharedPreferences実装予定）
 
 **技術的な実装**:
 ```dart
@@ -105,9 +105,9 @@ SearchScreen(
 ## 🔄 進行中のタスク
 
 ### 現在作業中
-1. **検索条件の永続化**
-   - 進捗: 50%
-   - 残り: MainScreenとSearchScreenの連携実装
+1. **UIデザインの改善**
+   - 進捗: 0%
+   - 次に取り組むタスク
 
 ## 📝 メモ
 

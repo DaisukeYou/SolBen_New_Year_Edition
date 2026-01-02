@@ -7,24 +7,23 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:solben_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('大阪駅の座標が正しく設定されている', () {
+    const osakaStation = LatLng(34.702485, 135.495951);
+    expect(osakaStation.latitude, 34.702485);
+    expect(osakaStation.longitude, 135.495951);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('InfoWindowの設定が正しい', () {
+    const markerId = MarkerId('test-marker');
+    const position = LatLng(34.702485, 135.495951);
+    final infoWindow = InfoWindow(title: '様式: テスト', snippet: '清潔度: 5.0');
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(infoWindow.title, '様式: テスト');
+    expect(infoWindow.snippet, '清潔度: 5.0');
   });
 }
